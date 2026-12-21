@@ -16,12 +16,22 @@ public static class HangfireLoggerConfigExtension
     /// </summary>
     public static void AddHangfire(this Serilog.LoggerConfiguration loggerConfig, IConfiguration config)
     {
-        var enabled = config.GetValue<bool>("Hangfire:Enabled");
+        const string key = "Hangfire:Enabled";
+        string? setting = config[key];
+        if (setting is null)
+            return;
+
+        if (!bool.TryParse(setting, out bool enabled))
+            enabled = config.GetValue<bool>(key);
 
         if (!enabled)
             return;
 
-        LogEventLevel logEventLevel = config.GetLogEventLevel();
+        ConfigureSink(loggerConfig, config.GetLogEventLevel());
+    }
+
+    private static void ConfigureSink(Serilog.LoggerConfiguration loggerConfig, LogEventLevel logEventLevel)
+    {
 
         loggerConfig.Enrich.WithHangfireContext();
         loggerConfig.WriteTo.Async(a => a.Hangfire(restrictedToMinimumLevel: logEventLevel));
